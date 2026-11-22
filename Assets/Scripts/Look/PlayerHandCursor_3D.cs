@@ -113,6 +113,8 @@ public class PlayerHandCursor_3D : MonoBehaviour
 
     void Update()
     {
+        if (GameManager.Instance != null && (!GameManager.Instance.IsInCardGamePhase || GameManager.Instance.IsCardGameControlsLocked)) return;
+
         FollowMousePosition();
         UpdateHeights();
         UpdateRotations();

@@ -19,9 +19,6 @@ public class PileManager_3D : MonoBehaviour
         else Destroy(gameObject);
     }
 
-    /// <summary>
-    /// Adds a played card (both data and physical GameObject) onto the discard pile.
-    /// </summary>
     public void AddCardToPile(Card cardData, GameObject cardObj)
     {
         if (cardData != null)
@@ -35,10 +32,9 @@ public class PileManager_3D : MonoBehaviour
 
             if (pileCenterPoint != null)
             {
-                // Drop the card slightly above the pile center point so gravity can pull it down naturally
                 Vector3 dropSpawnPos = pileCenterPoint.position + new Vector3(
                     Random.Range(-0.02f, 0.02f),
-                    0.4f + (discardPileObjects.Count * 0.02f), // Stack height offset
+                    0.4f + (discardPileObjects.Count * 0.02f),
                     Random.Range(-0.02f, 0.02f)
                 );
 
@@ -49,7 +45,6 @@ public class PileManager_3D : MonoBehaviour
                     Random.Range(-10f, 10f)
                 );
 
-                // Enable physics so it drops satisfyingly onto the pile
                 Rigidbody rb = cardObj.GetComponent<Rigidbody>();
                 if (rb != null)
                 {
@@ -67,9 +62,6 @@ public class PileManager_3D : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Clears the discard pile (used when a penalty is triggered or pile is burned).
-    /// </summary>
     public void ClearPile()
     {
         foreach (GameObject obj in discardPileObjects)
@@ -84,17 +76,11 @@ public class PileManager_3D : MonoBehaviour
         Debug.Log("[PileManager] Discard pile cleared.");
     }
 
-    /// <summary>
-    /// Returns the full list of card data currently on the discard pile.
-    /// </summary>
     public List<Card> GetDiscardPile()
     {
         return discardPileData;
     }
 
-    /// <summary>
-    /// Returns the top card data on the pile, or null if the pile is empty.
-    /// </summary>
     public Card GetTopCard()
     {
         if (discardPileData.Count > 0)
@@ -104,9 +90,6 @@ public class PileManager_3D : MonoBehaviour
         return null;
     }
 
-    /// <summary>
-    /// Returns true if the discard pile has cards.
-    /// </summary>
     public bool HasCards()
     {
         return discardPileData.Count > 0;

@@ -31,8 +31,16 @@ public class TurnManager_3D : MonoBehaviour
         currentState = GameState.WaitingForPlayerDraw;
     }
 
+    public void PrepareForNewMatch()
+    {
+        CancelInvoke();
+        illegalCardsOnTableCount = 0;
+        currentState = GameState.WaitingForPlayerDraw;
+    }
+
     public bool CanPlayerDraw()
     {
+        if (GameManager.Instance != null && !GameManager.Instance.IsInCardGamePhase) return false;
         if (currentState == GameState.GameOver) return false;
         if (illegalCardsOnTableCount > 0)
         {
@@ -44,19 +52,19 @@ public class TurnManager_3D : MonoBehaviour
 
     public bool CanPlayerPlayCard()
     {
+        if (GameManager.Instance != null && !GameManager.Instance.IsInCardGamePhase) return false;
         if (currentState == GameState.GameOver) return false;
         if (illegalCardsOnTableCount > 0) return false;
 
         return currentState == GameState.PlayerTurn;
     }
 
-    // --- STATE TRANSITIONS & HOOKS ---
-
     public void OnPlayerCompletedMove()
     {
         if (currentState == GameState.GameOver) return;
 
         CheckWinCondition();
+        if (currentState == GameState.GameOver) return;
 
         int cardCount = playerHandManager != null ? playerHandManager.GetHandCount() : 0;
         bool hasCardsToDraw = (deckManager != null && deckManager.HasCards()) ||
@@ -137,6 +145,7 @@ public class TurnManager_3D : MonoBehaviour
         if (currentState == GameState.GameOver) return;
 
         CheckWinCondition();
+        if (currentState == GameState.GameOver) return;
 
         int cardCount = playerHandManager != null ? playerHandManager.GetHandCount() : 0;
         bool hasCardsToDraw = (deckManager != null && deckManager.HasCards()) ||
@@ -152,6 +161,12 @@ public class TurnManager_3D : MonoBehaviour
         }
     }
 
+    public void MarkMatchEnded()
+    {
+        currentState = GameState.GameOver;
+        CancelInvoke();
+    }
+
     public void CheckWinCondition()
     {
         if (currentState == GameState.GameOver) return;
@@ -165,37 +180,42 @@ public class TurnManager_3D : MonoBehaviour
         int enemyHandCount = enemyHandMgr != null ? enemyHandMgr.GetEnemyHandCardData().Count : 99;
         int enemyPenaltyCount = RuleManager_3D.Instance != null ? RuleManager_3D.Instance.player2PenaltyPile.Count : 99;
 
-        // --- PLAYER WINS (Enemy Loses) ---
         if (deckEmpty && playerHandCount == 0 && playerPenaltyCount == 0)
         {
             Debug.Log("[WinCondition] PLAYER 1 WINS! All cards, hand, and penalty pile cleared.");
-            currentState = GameState.GameOver;
+            MarkMatchEnded();
 
-            // Trigger Player Wins reaction (Enemy reacts to losing!)
-            EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.PlayerWins);
+            if (GameManager.Instance != null)
+                GameManager.Instance.HandleMatchEnd(GameManager.MatchEndReason.PlayerWin);
+            else
+                EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.PlayerWins);
             return;
         }
 
-        // --- ENEMY WINS (Player Loses) ---
         if (deckEmpty && enemyHandCount == 0 && enemyPenaltyCount == 0)
         {
             Debug.Log("[WinCondition] ENEMY WINS! Opponent cleared all cards, hand, and penalty pile.");
-            currentState = GameState.GameOver;
+            MarkMatchEnded();
 
-            // Trigger Enemy Wins reaction (Smug victory dialogue & sprite)
-            EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.EnemyWins);
+            if (GameManager.Instance != null)
+                GameManager.Instance.HandleMatchEnd(GameManager.MatchEndReason.LossByEnemyClear);
+            else
+                EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.EnemyWins);
             return;
         }
     }
 
     public void RegisterIllegalCardOnTable() => illegalCardsOnTableCount++;
     public void ResolveIllegalCardOnTable() => illegalCardsOnTableCount = Mathf.Max(0, illegalCardsOnTableCount - 1);
+
     public void SetGameOver()
     {
-        // If we are already in Game Over, block any duplicate calls completely!
         if (currentState == GameState.GameOver) return;
+        MarkMatchEnded();
 
-        currentState = GameState.GameOver;
-        EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.EnemyWins);
+        if (GameManager.Instance != null)
+            GameManager.Instance.HandleMatchEnd(GameManager.MatchEndReason.LossByMistakes);
+        else
+            EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.EnemyWins);
     }
 }

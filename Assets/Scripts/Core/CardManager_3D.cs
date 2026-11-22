@@ -9,7 +9,6 @@ public class CardManager_3D : MonoBehaviour
 
     [Header("Global Prefabs & Settings")]
     [SerializeField] private GameObject cardPrefab;
-    [SerializeField] private float cardThickness = 0.002f;
 
     private void Awake()
     {

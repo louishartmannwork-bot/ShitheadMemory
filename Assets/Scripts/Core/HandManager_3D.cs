@@ -98,6 +98,7 @@ public class HandManager_3D : MonoBehaviour
 
     public void ClearPlayerHandVisuals()
     {
+        hoveredCard = null;
         foreach (GameObject cardObj in currentHandCards)
         {
             if (cardObj != null) Destroy(cardObj);

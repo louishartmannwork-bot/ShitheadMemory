@@ -185,7 +185,15 @@ public class RuleManager_3D : MonoBehaviour
 
         if (playerMistakes >= maxMistakes)
         {
-            TurnManager_3D.Instance?.SetGameOver();
+            if (GameManager.Instance != null)
+            {
+                TurnManager_3D.Instance?.MarkMatchEnded();
+                GameManager.Instance.HandleMatchEnd(GameManager.MatchEndReason.LossByMistakes);
+            }
+            else
+            {
+                TurnManager_3D.Instance?.SetGameOver();
+            }
             return;
         }
 
@@ -356,4 +364,27 @@ public class RuleManager_3D : MonoBehaviour
         return drawnCard != null && cardObj != null;
     }
     #endregion
+    public void PrepareForNewMatch()
+    {
+        playerMistakes = 0;
+        freeTurn = false;
+        isPlayer1Turn = true;
+        currentPhase = GamePhase.StandardPlay;
+
+        player1PenaltyPile.Clear();
+        player2PenaltyPile.Clear();
+        ClearPenaltySpawnChildren(player1PenaltySpawnPoint);
+        ClearPenaltySpawnChildren(player2PenaltySpawnPoint);
+
+        UpdateMistakeUI();
+    }
+
+    private void ClearPenaltySpawnChildren(Transform spawnPoint)
+    {
+        if (spawnPoint == null) return;
+        for (int i = spawnPoint.childCount - 1; i >= 0; i--)
+        {
+            Destroy(spawnPoint.GetChild(i).gameObject);
+        }
+    }
 }

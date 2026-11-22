@@ -7,27 +7,16 @@ public class PenaltyPile_3D : MonoBehaviour
     [Header("Player Assignment")]
     public bool isPlayer1Pile = true;
 
-    [Header("Click Radius")]
-    public float clickRadius = 1.0f;
-
-    private Camera cam;
-
-    void Start()
+    public void OnPenaltyPileClicked()
     {
-        cam = Camera.main;
-    }
-
-    void Update()
-    {
-        if (UnityEngine.InputSystem.Mouse.current != null &&
-            UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
-        {
-            CheckForClick();
-        }
+        if (GameManager.Instance != null && !GameManager.Instance.IsInCardGamePhase) return;
+        TryInteractWithPenalty();
     }
 
     private void OnMouseEnter()
     {
+        if (GameManager.Instance != null && !GameManager.Instance.IsInCardGamePhase) return;
+
         if (isPlayer1Pile && RuleManager_3D.Instance != null && HandManager_3D.Instance != null)
         {
             bool isDeckEmpty = RuleManager_3D.Instance.deckManager != null && !RuleManager_3D.Instance.deckManager.HasCards();
@@ -44,32 +33,6 @@ public class PenaltyPile_3D : MonoBehaviour
     private void OnMouseExit()
     {
         PlayerHandCursor_3D.Instance?.NotifyHoverExit();
-    }
-
-    private void CheckForClick()
-    {
-        Ray ray = cam.ScreenPointToRay(UnityEngine.InputSystem.Mouse.current.position.ReadValue());
-        RaycastHit[] hits = Physics.RaycastAll(ray, 100f);
-
-        foreach (RaycastHit hit in hits)
-        {
-            if (hit.collider.gameObject == gameObject || hit.collider.transform.IsChildOf(transform))
-            {
-                TryInteractWithPenalty();
-                return;
-            }
-
-            float distanceToCenter = Vector3.Distance(
-                new Vector3(hit.point.x, 0, hit.point.z),
-                new Vector3(transform.position.x, 0, transform.position.z)
-            );
-
-            if (distanceToCenter <= clickRadius)
-            {
-                TryInteractWithPenalty();
-                return;
-            }
-        }
     }
 
     private void TryInteractWithPenalty()
@@ -104,7 +67,6 @@ public class PenaltyPile_3D : MonoBehaviour
             }
             else if (isDeckEmpty && !hasPenaltyCards)
             {
-                // Trigger penalty logic here (using a unique local variable name to avoid scoping conflict)
                 List<Card> stuckLegalMoves = RuleManager_3D.Instance.GetLegalMoves(playerHand);
                 if (stuckLegalMoves.Count == 0)
                 {

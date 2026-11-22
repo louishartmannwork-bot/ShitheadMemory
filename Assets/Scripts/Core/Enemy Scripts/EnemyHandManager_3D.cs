@@ -119,8 +119,6 @@ public class EnemyHandManager_3D : MonoBehaviour
     {
         if (index >= 0 && index < enemyHandCards.Count)
         {
-            // ONLY unreference from lists so the card object can safely tween to the pile.
-            // DO NOT destroy the GameObject here!
             enemyHandCards.RemoveAt(index);
 
             if (index < enemyCardDatas.Count)
@@ -142,7 +140,6 @@ public class EnemyHandManager_3D : MonoBehaviour
 
     public List<Card> GetEnemyHandCardData()
     {
-        // SELF-HEALING SANITY CHECK: Prune any null visual references automatically
         for (int i = enemyHandCards.Count - 1; i >= 0; i--)
         {
             if (enemyHandCards[i] == null)
@@ -152,7 +149,6 @@ public class EnemyHandManager_3D : MonoBehaviour
             }
         }
 
-        // Hard sync safeguard: Truncate trailing ghost data entries if counts mismatch
         if (enemyCardDatas.Count != enemyHandCards.Count)
         {
             Debug.LogWarning($"[EnemyHandManager] Desync detected! Visuals: {enemyHandCards.Count}, Data: {enemyCardDatas.Count}. Auto-syncing...");

@@ -40,6 +40,16 @@ public class CardDraggable3D : MonoBehaviour
 
     void Update()
     {
+        if (GameManager.Instance != null && (!GameManager.Instance.IsInCardGamePhase || GameManager.Instance.IsCardGameControlsLocked))
+        {
+            if (isDragging)
+            {
+                isDragging = false;
+                PlayerHandCursor_3D.Instance?.NotifyCardReleased();
+            }
+            return;
+        }
+
         if (!isDragging) CheckForClickToDrag();
         else
         {
@@ -51,7 +61,9 @@ public class CardDraggable3D : MonoBehaviour
     #region Hover & Click Interaction
     private void OnMouseEnter()
     {
+        if (GameManager.Instance != null && (!GameManager.Instance.IsInCardGamePhase || GameManager.Instance.IsCardGameControlsLocked)) return;
         if (isDragging) return;
+
         if (handManager != null && handManager.IsCardInHand(gameObject))
         {
             isCurrentlyHovering = true;
@@ -80,11 +92,22 @@ public class CardDraggable3D : MonoBehaviour
 
     void CheckForClickToDrag()
     {
+        if (UnityEngine.InputSystem.Mouse.current == null) return;
+
         if (UnityEngine.InputSystem.Mouse.current.leftButton.wasPressedThisFrame)
         {
             Ray ray = cam.ScreenPointToRay(UnityEngine.InputSystem.Mouse.current.position.ReadValue());
-            if (Physics.Raycast(ray, out RaycastHit hit) && hit.collider != null && hit.collider.gameObject == gameObject)
+            if (Physics.Raycast(ray, out RaycastHit hit) && hit.collider != null)
             {
+                PenaltyPile_3D penaltyPile = hit.collider.GetComponentInParent<PenaltyPile_3D>();
+                if (penaltyPile != null)
+                {
+                    penaltyPile.OnPenaltyPileClicked();
+                    return;
+                }
+
+                if (hit.collider.gameObject != gameObject) return;
+
                 if (deckManager != null && deckManager.physicalCardStack.Contains(gameObject))
                 {
                     if (TurnManager_3D.Instance != null && TurnManager_3D.Instance.CanPlayerDraw())
@@ -329,7 +352,8 @@ public class CardDraggable3D : MonoBehaviour
 
     private void OnMouseDown()
     {
-        // If this card was marked as an illegal drop on the table, clicking it lets you pick it back up!
+        if (GameManager.Instance != null && (!GameManager.Instance.IsInCardGamePhase || GameManager.Instance.IsCardGameControlsLocked)) return;
+
         if (isIllegalCardOnTable && TurnManager_3D.Instance != null)
         {
             PickupIllegalCardFromTable();

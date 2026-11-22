@@ -263,4 +263,10 @@ public class EnemyAI_3D : MonoBehaviour
         if (RuleManager_3D.Instance == null) return;
         RuleManager_3D.Instance.TriggerPenaltyClickAction();
     }
+    public void PrepareForNewMatch()
+    {
+        CancelInvoke(nameof(DrawInitialCards));
+        StopAllCoroutines();
+        Invoke(nameof(DrawInitialCards), 0.5f);
+    }
 }

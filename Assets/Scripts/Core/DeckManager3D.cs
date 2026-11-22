@@ -202,4 +202,8 @@ public class DeckManager_3D : MonoBehaviour
         }
     }
     #endregion
+    public void ResetDeck()
+    {
+        InitializeAndSpawnDeck();
+    }
 }
