@@ -10,10 +10,16 @@ public class EnemyReactionManager_3D : MonoBehaviour
     {
         CardPlayed,
         IllegalMove,
-        TryDrawWithFullHand,
-        RefuseToDraw,
+        RandomTableAction,
+        TakingTooLongToDraw,
+        TakingTooLongToPlay,
         EnemyTakesPenalty,
-        PlayerTakesPenalty,
+        PlayerPenaltyWithLegalMoves,
+        PlayerPenaltyWithoutLegalMoves,
+        SameRankRuleReversed,
+        TryDrawWithFullHand,
+        NotPlayerTurnAction,
+        RefuseToDraw,
         EnemyWins,
         PlayerWins
     }
@@ -35,7 +41,6 @@ public class EnemyReactionManager_3D : MonoBehaviour
         [Tooltip("Max rotation angle in degrees for this specific reaction")]
         public float wiggleMagnitude = 6f;
     }
-
     [System.Serializable]
     public class EventReactionConfig
     {
@@ -45,10 +50,16 @@ public class EnemyReactionManager_3D : MonoBehaviour
     [Header("Event Reaction Categories")]
     public EventReactionConfig cardPlayed;
     public EventReactionConfig illegalMove;
-    public EventReactionConfig tryDrawWithFullHand;
-    public EventReactionConfig refuseToDraw;
+    public EventReactionConfig randomTableAction;
+    public EventReactionConfig takingTooLongToDraw;
+    public EventReactionConfig takingTooLongToPlay;
     public EventReactionConfig enemyTakesPenalty;
-    public EventReactionConfig playerTakesPenalty;
+    public EventReactionConfig playerPenaltyWithLegalMoves;
+    public EventReactionConfig playerPenaltyWithoutLegalMoves;
+    public EventReactionConfig sameRankRuleReversed;
+    public EventReactionConfig tryDrawWithFullHand;
+    public EventReactionConfig notPlayerTurnAction;
+    public EventReactionConfig refuseToDraw;
     public EventReactionConfig enemyWins;
     public EventReactionConfig playerWins;
 
@@ -186,10 +197,16 @@ public class EnemyReactionManager_3D : MonoBehaviour
         {
             case EnemyEventType.CardPlayed: return cardPlayed;
             case EnemyEventType.IllegalMove: return illegalMove;
-            case EnemyEventType.TryDrawWithFullHand: return tryDrawWithFullHand;
-            case EnemyEventType.RefuseToDraw: return refuseToDraw;
+            case EnemyEventType.RandomTableAction: return randomTableAction;
+            case EnemyEventType.TakingTooLongToDraw: return takingTooLongToDraw;
+            case EnemyEventType.TakingTooLongToPlay: return takingTooLongToPlay;
             case EnemyEventType.EnemyTakesPenalty: return enemyTakesPenalty;
-            case EnemyEventType.PlayerTakesPenalty: return playerTakesPenalty;
+            case EnemyEventType.PlayerPenaltyWithLegalMoves: return playerPenaltyWithLegalMoves;
+            case EnemyEventType.PlayerPenaltyWithoutLegalMoves: return playerPenaltyWithoutLegalMoves;
+            case EnemyEventType.SameRankRuleReversed: return sameRankRuleReversed;
+            case EnemyEventType.TryDrawWithFullHand: return tryDrawWithFullHand;
+            case EnemyEventType.NotPlayerTurnAction: return notPlayerTurnAction;
+            case EnemyEventType.RefuseToDraw: return refuseToDraw;
             case EnemyEventType.EnemyWins: return enemyWins;
             case EnemyEventType.PlayerWins: return playerWins;
             default: return null;

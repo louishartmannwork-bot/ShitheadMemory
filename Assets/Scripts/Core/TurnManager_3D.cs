@@ -14,6 +14,11 @@ public class TurnManager_3D : MonoBehaviour
     [Header("State")]
     [SerializeField] private GameState currentState = GameState.WaitingForPlayerDraw;
 
+    [Header("Idle / Taking Too Long Reactions")]
+    [SerializeField] private float idleWarningSeconds = 12f;
+    private float currentStateIdleTimer = 0f;
+    private bool hasTriggeredIdleWarningForCurrentState = false;
+
     private int illegalCardsOnTableCount = 0;
 
     private void Awake()
@@ -26,11 +31,63 @@ public class TurnManager_3D : MonoBehaviour
     public bool CanPlayerDrawCard() => CanPlayerDraw();
     public bool IsGameOver() => currentState == GameState.GameOver;
 
+    public bool IsPlayerActiveState()
+    {
+        return currentState == GameState.PlayerTurn || currentState == GameState.WaitingForPlayerDraw;
+    }
+
+    public bool HasFullHandForDraw()
+    {
+        int handCount = playerHandManager != null ? playerHandManager.GetHandCount() : 0;
+        return handCount >= 3;
+    }
+
     private void Start()
     {
         currentState = GameState.WaitingForPlayerDraw;
     }
 
+    private void Update()
+    {
+        if (currentState == GameState.GameOver) return;
+        if (GameManager.Instance != null && !GameManager.Instance.IsInCardGamePhase) return;
+
+        if (currentState == GameState.WaitingForPlayerDraw || currentState == GameState.PlayerTurn)
+        {
+            currentStateIdleTimer += Time.deltaTime;
+
+            if (!hasTriggeredIdleWarningForCurrentState && currentStateIdleTimer >= idleWarningSeconds)
+            {
+                hasTriggeredIdleWarningForCurrentState = true;
+                int mistakes = RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0;
+
+                if (currentState == GameState.WaitingForPlayerDraw)
+                {
+                    EnemyReactionManager_3D.Instance?.TriggerReaction(
+                        EnemyReactionManager_3D.EnemyEventType.TakingTooLongToDraw,
+                        mistakes
+                    );
+                }
+                else if (currentState == GameState.PlayerTurn)
+                {
+                    EnemyReactionManager_3D.Instance?.TriggerReaction(
+                        EnemyReactionManager_3D.EnemyEventType.TakingTooLongToPlay,
+                        mistakes
+                    );
+                }
+            }
+        }
+        else
+        {
+            ResetIdleTimer();
+        }
+    }
+
+    private void ResetIdleTimer()
+    {
+        currentStateIdleTimer = 0f;
+        hasTriggeredIdleWarningForCurrentState = false;
+    }
     public void PrepareForNewMatch()
     {
         CancelInvoke();
@@ -74,6 +131,12 @@ public class TurnManager_3D : MonoBehaviour
         {
             currentState = GameState.WaitingForPlayerDraw;
         }
+        else if (RuleManager_3D.Instance != null && RuleManager_3D.Instance.freeTurn)
+        {
+            RuleManager_3D.Instance.ResetFreeTurn();
+            currentState = GameState.PlayerTurn;
+            Debug.Log("[TurnManager] Queen bonus turn! Player goes again.");
+        }
         else
         {
             TriggerEnemyTurnFlow();
@@ -93,8 +156,17 @@ public class TurnManager_3D : MonoBehaviour
 
         if (cardCount >= 3 || noCardsLeftToDraw)
         {
-            Debug.Log("[TurnManager] Player finished drawing. Transitioning flow to EnemyTurn.");
-            TriggerEnemyTurnFlow();
+            if (RuleManager_3D.Instance != null && RuleManager_3D.Instance.freeTurn)
+            {
+                RuleManager_3D.Instance.ResetFreeTurn();
+                currentState = GameState.PlayerTurn;
+                Debug.Log("[TurnManager] Player finished drawing up to 3. Queen bonus turn active!");
+            }
+            else
+            {
+                Debug.Log("[TurnManager] Player finished drawing. Transitioning flow to EnemyTurn.");
+                TriggerEnemyTurnFlow();
+            }
         }
     }
 
@@ -138,6 +210,14 @@ public class TurnManager_3D : MonoBehaviour
     {
         CancelInvoke(nameof(StartPlayerTurn));
         Invoke(nameof(StartPlayerTurn), delay);
+    }
+
+    public void ScheduleEnemyBonusTurn(float delay = 0.8f)
+    {
+        if (currentState == GameState.GameOver) return;
+        CancelInvoke(nameof(StartEnemyTurn));
+        currentState = GameState.Busy;
+        Invoke(nameof(StartEnemyTurn), delay);
     }
 
     public void StartPlayerTurn()

@@ -99,10 +99,15 @@ public class CardDraggable3D : MonoBehaviour
             Ray ray = cam.ScreenPointToRay(UnityEngine.InputSystem.Mouse.current.position.ReadValue());
             if (Physics.Raycast(ray, out RaycastHit hit) && hit.collider != null)
             {
+                int mistakes = RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0;
+
                 PenaltyPile_3D penaltyPile = hit.collider.GetComponentInParent<PenaltyPile_3D>();
                 if (penaltyPile != null)
                 {
-                    penaltyPile.OnPenaltyPileClicked();
+                    if (TurnManager_3D.Instance != null && !TurnManager_3D.Instance.IsGameOver())
+                    {
+                        penaltyPile.OnPenaltyPileClicked();
+                    }
                     return;
                 }
 
@@ -115,16 +120,39 @@ public class CardDraggable3D : MonoBehaviour
                         deckManager.OnDeckCardClicked(gameObject);
                         TurnManager_3D.Instance.OnCardDrawn();
                     }
-                    else
+                    else if (TurnManager_3D.Instance != null && !TurnManager_3D.Instance.IsGameOver())
                     {
-                        OpponentDialogueManager_3D.Instance?.ShowComplaint("Du musst jetzt nicht nachziehen!");
+                        if (!TurnManager_3D.Instance.IsPlayerActiveState())
+                        {
+                            EnemyReactionManager_3D.Instance?.TriggerReaction(
+                                EnemyReactionManager_3D.EnemyEventType.NotPlayerTurnAction,
+                                mistakes
+                            );
+                        }
+                        else if (TurnManager_3D.Instance.HasFullHandForDraw())
+                        {
+                            EnemyReactionManager_3D.Instance?.TriggerReaction(
+                                EnemyReactionManager_3D.EnemyEventType.TryDrawWithFullHand,
+                                mistakes
+                            );
+                        }
                     }
                     return;
                 }
 
                 if (TurnManager_3D.Instance != null && !TurnManager_3D.Instance.CanPlayerPlayCard())
                 {
-                    OpponentDialogueManager_3D.Instance?.ShowComplaint("Zieh erst deine Karten nach!");
+                    if (!TurnManager_3D.Instance.IsGameOver() && !TurnManager_3D.Instance.IsPlayerActiveState())
+                    {
+                        EnemyReactionManager_3D.Instance?.TriggerReaction(
+                            EnemyReactionManager_3D.EnemyEventType.NotPlayerTurnAction,
+                            mistakes
+                        );
+                    }
+                    else
+                    {
+                        OpponentDialogueManager_3D.Instance?.ShowComplaint("Zieh erst deine Karten nach!");
+                    }
                     return;
                 }
 

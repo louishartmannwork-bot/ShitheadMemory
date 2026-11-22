@@ -1,8 +1,8 @@
 using ShitheadMemory;
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 using TMPro; // Required for TextMeshPro UI
+using UnityEngine;
 
 public class RuleManager_3D : MonoBehaviour
 {
@@ -39,6 +39,14 @@ public class RuleManager_3D : MonoBehaviour
     public bool isPlayer1Turn = true;
     public bool freeTurn = false;
 
+    [Header("Special Card Rules")]
+    [Tooltip("If TRUE: When a 4 or 10 is on top, its restriction (matching suit / face card) overrides 'always playable' cards (4, 10, Q, A). If FALSE: 4, 10, Q, A can ALWAYS be played on anything.")]
+    public bool strictSpecialCardLocks = false;
+
+    [Header("Progression Rules")]
+    [Tooltip("Automatically enabled when player has 1+ wins. Enables special rules for 4, 10, and Queen.")]
+    public bool enableExpandedSpecialCards = false;
+
     public void ResetFreeTurn()
     {
         freeTurn = false;
@@ -52,6 +60,10 @@ public class RuleManager_3D : MonoBehaviour
 
     private void Start()
     {
+        if (GameManager.Instance != null)
+        {
+            ApplyProgressionTier(GameManager.Instance.PlayerWins);
+        }
         UpdateMistakeUI();
     }
 
@@ -76,7 +88,35 @@ public class RuleManager_3D : MonoBehaviour
         }
     }
 
+    public void ApplyProgressionTier(int totalWins)
+    {
+        enableExpandedSpecialCards = totalWins >= 1;
+        Debug.Log($"[RuleManager] Progression applied (Wins: {totalWins}) -> Expanded Special Cards (4, 10, Q): {enableExpandedSpecialCards}");
+    }
+
     #region Rule Evaluation
+    private bool IsAlwaysPlayable(Card card)
+    {
+        if (card == null) return false;
+
+        if (card.value == CardValue.Ace) return true;
+
+        if (enableExpandedSpecialCards)
+        {
+            return card.value == CardValue.Four
+                || card.value == CardValue.Ten;
+        }
+
+        return false;
+    }
+
+    private bool IsFaceCard(Card card)
+    {
+        return card.value == CardValue.Jack
+            || card.value == CardValue.Queen
+            || card.value == CardValue.King;
+    }
+
     public bool IsMoveLegal(Card playedCard)
     {
         if (playedCard == null) return false;
@@ -86,8 +126,37 @@ public class RuleManager_3D : MonoBehaviour
 
         Card topCard = currentDiscardPile[currentDiscardPile.Count - 1];
 
-        if (playedCard.value == CardValue.Ace || topCard.value == CardValue.Ace) return true;
+        // Variant A (strictSpecialCardLocks == false): Always-playable cards bypass restrictions
+        if (!strictSpecialCardLocks && IsAlwaysPlayable(playedCard))
+        {
+            return true;
+        }
 
+        // Active 4 & 10 top-card restrictions (only when expanded special cards are unlocked at 1+ wins)
+        if (enableExpandedSpecialCards)
+        {
+            if (topCard.value == CardValue.Four)
+            {
+                return playedCard.suit == topCard.suit;
+            }
+
+            if (topCard.value == CardValue.Ten)
+            {
+                return IsFaceCard(playedCard);
+            }
+        }
+
+        // Variant B (strictSpecialCardLocks == true): Always-playable cards work when not blocked by 4 or 10
+        if (strictSpecialCardLocks && IsAlwaysPlayable(playedCard))
+        {
+            return true;
+        }
+
+        // Ace on top (or Queen on top when expanded special cards are unlocked): any card can follow
+        if (topCard.value == CardValue.Ace) return true;
+        //if (enableExpandedSpecialCards && topCard.value == CardValue.Queen) return true;
+
+        // Matching rank is always valid
         if (playedCard.value == topCard.value) return true;
 
         return EvaluateCustomRules(playedCard, currentDiscardPile);
@@ -159,12 +228,33 @@ public class RuleManager_3D : MonoBehaviour
             PlayerHandCursor_3D.Instance?.NotifyCardReleased();
 
             pileManager?.AddCardToPile(cardData, cardObj);
+
+            List<Card> updatedPile = pileManager != null ? pileManager.GetDiscardPile() : null;
+            if (updatedPile != null && updatedPile.Count >= 2)
+            {
+                Card top = updatedPile[updatedPile.Count - 1];
+                Card secondTop = updatedPile[updatedPile.Count - 2];
+                if (top != null && secondTop != null && top.value == secondTop.value)
+                {
+                    EnemyReactionManager_3D.Instance?.TriggerReaction(
+                        EnemyReactionManager_3D.EnemyEventType.SameRankRuleReversed,
+                        playerMistakes
+                    );
+                }
+            }
+
             cardObj.transform.rotation = Quaternion.Euler(90, Random.Range(-10f, 10f), 0);
 
             CardDraggable3D draggable = cardObj.GetComponent<CardDraggable3D>();
             draggable?.EnablePhysics();
 
             EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.CardPlayed);
+
+            if (enableExpandedSpecialCards && cardData.value == CardValue.Queen)
+            {
+                freeTurn = true;
+                Debug.Log("[RuleManager] Queen played! Bonus turn queued after drawing.");
+            }
 
             TurnManager_3D.Instance?.OnPlayerCompletedMove();
             if (draggable != null) Destroy(draggable);
@@ -175,13 +265,16 @@ public class RuleManager_3D : MonoBehaviour
         }
     }
 
-    public void HandleIllegalTableDrop(Card cardData, GameObject cardObj, string message = "")
+    public void HandleIllegalTableDrop(Card cardData, GameObject cardObj, string message = "", bool isRuleViolation = false)
     {
         playerMistakes++;
         UpdateMistakeUI();
 
-        // PASS THE MISTAKE COUNT HERE:
-        EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.IllegalMove, playerMistakes);
+        EnemyReactionManager_3D.EnemyEventType reactionType = isRuleViolation
+            ? EnemyReactionManager_3D.EnemyEventType.IllegalMove
+            : EnemyReactionManager_3D.EnemyEventType.RandomTableAction;
+
+        EnemyReactionManager_3D.Instance?.TriggerReaction(reactionType, playerMistakes);
 
         if (playerMistakes >= maxMistakes)
         {
@@ -228,11 +321,21 @@ public class RuleManager_3D : MonoBehaviour
 
         if (playerTakesPenalty)
         {
-            EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.PlayerTakesPenalty);
+            List<Card> playerHandData = playerHandManager != null
+                ? playerHandManager.GetPlayerHandCardData()
+                : new List<Card>();
+
+            bool hadLegalMoves = GetLegalMoves(playerHandData).Count > 0;
+
+            EnemyReactionManager_3D.EnemyEventType penaltyEvent = hadLegalMoves
+                ? EnemyReactionManager_3D.EnemyEventType.PlayerPenaltyWithLegalMoves
+                : EnemyReactionManager_3D.EnemyEventType.PlayerPenaltyWithoutLegalMoves;
+
+            EnemyReactionManager_3D.Instance?.TriggerReaction(penaltyEvent, playerMistakes);
         }
         else
         {
-            EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.EnemyTakesPenalty);
+            EnemyReactionManager_3D.Instance?.TriggerReaction(EnemyReactionManager_3D.EnemyEventType.EnemyTakesPenalty, playerMistakes);
         }
 
         List<Card> targetPenaltyList = playerTakesPenalty ? player1PenaltyPile : player2PenaltyPile;
@@ -366,6 +469,11 @@ public class RuleManager_3D : MonoBehaviour
     #endregion
     public void PrepareForNewMatch()
     {
+        if (GameManager.Instance != null)
+        {
+            ApplyProgressionTier(GameManager.Instance.PlayerWins);
+        }
+
         playerMistakes = 0;
         freeTurn = false;
         isPlayer1Turn = true;

@@ -390,6 +390,10 @@ MonoBehaviour:
   enemyHandManager: {fileID: 2138118804}
   playerMistakes: 0
   maxMistakes: 10
+  meanSpecialPlayChance: 0.2
+  lowestCardWeight: 0.5
+  middleCardWeight: 0.2
+  highestCardWeight: 0.3
 --- !u!1 &273176004
 GameObject:
   m_ObjectHideFlags: 0
@@ -877,6 +881,8 @@ MonoBehaviour:
   cardPrefab: {fileID: 6172729398999385541, guid: 486c22b9b87a9be40980f068b442b1d6, type: 3}
   isPlayer1Turn: 1
   freeTurn: 0
+  strictSpecialCardLocks: 1
+  enableExpandedSpecialCards: 0
 --- !u!1 &438035695
 GameObject:
   m_ObjectHideFlags: 0
@@ -1756,7 +1762,7 @@ MonoBehaviour:
     tiers:
     - minMistakes: 0
       dialogueLines:
-      - Ne man das isses halt eif nd!
+      - Nah dude play a real fucking move!
       sprites:
       - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
@@ -1764,7 +1770,7 @@ MonoBehaviour:
       wiggleMagnitude: 6
     - minMistakes: 2
       dialogueLines:
-      - Dude leg mal was richtiges!
+      - Can't play that here
       sprites:
       - {fileID: 526823747, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
@@ -1772,17 +1778,87 @@ MonoBehaviour:
       wiggleMagnitude: 12
     - minMistakes: 4
       dialogueLines:
-      - "Bruder ich rei\xDF dir gleich beide augen aus!"
+      - Bro I'm about to rip out both of your eyes and make you eat them!!!
       sprites:
       - {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
       wiggleDuration: 1
       wiggleMagnitude: 30
+  randomTableAction:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - I mean I knew you were stupid but this is making me mad
+      sprites:
+      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0
+      wiggleMagnitude: 0
+  takingTooLongToDraw:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - Take your time man, it's not like I gotta be somewhere
+      sprites:
+      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0
+      wiggleMagnitude: 0
+  takingTooLongToPlay:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - can you take even longer?
+      sprites:
+      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0
+      wiggleMagnitude: 0
+  enemyTakesPenalty:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - Why do you do this to me?
+      sprites:
+      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0.25
+      wiggleMagnitude: 6
+  playerPenaltyWithLegalMoves:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - god you're stuopid, you could've played that shit!
+      sprites:
+      - {fileID: -962935516, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0
+      wiggleMagnitude: 0
+  playerPenaltyWithoutLegalMoves:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - sucks to suck
+      sprites:
+      - {fileID: 8153697077203488900, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0
+      wiggleMagnitude: 0
+  sameRankRuleReversed:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - yo, same on same is crazy
+      sprites:
+      - {fileID: 8153697077203488900, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0
+      wiggleMagnitude: 0
   tryDrawWithFullHand:
     tiers:
     - minMistakes: 0
       dialogueLines:
-      - Ey du musst nich ziehen!
+      - dude 3 is enough!
       sprites:
       - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
@@ -1798,40 +1874,29 @@ MonoBehaviour:
       wiggleMagnitude: 6
     - minMistakes: 4
       dialogueLines:
-      - Das muss fucking ragebait sein!
+      - That's gotta be ragebait!
       sprites:
       - {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
       wiggleDuration: 0.25
       wiggleMagnitude: 6
+  notPlayerTurnAction:
+    tiers:
+    - minMistakes: 0
+      dialogueLines:
+      - Bro it's not even your turn!
+      sprites:
+      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0
+      wiggleMagnitude: 0
   refuseToDraw:
     tiers:
     - minMistakes: 0
       dialogueLines:
-      - Lass dir doch nich so ewig zeit!
       - I have places to be!
       sprites:
       - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
-      soundEffects: []
-      wiggleDuration: 0.25
-      wiggleMagnitude: 6
-  enemyTakesPenalty:
-    tiers:
-    - minMistakes: 0
-      dialogueLines:
-      - Bockt nich :/
-      sprites:
-      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
-      soundEffects: []
-      wiggleDuration: 0.25
-      wiggleMagnitude: 6
-  playerTakesPenalty:
-    tiers:
-    - minMistakes: 0
-      dialogueLines:
-      - "Schei\xDF opfer :)"
-      sprites:
-      - {fileID: -962935516, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
       wiggleDuration: 0.25
       wiggleMagnitude: 6
@@ -1839,7 +1904,7 @@ MonoBehaviour:
     tiers:
     - minMistakes: 0
       dialogueLines:
-      - Wie zum FICK bist du so schlecht IN FUCKING KARTEN AHAHAHAHAHHA!?!?!?!?!?
+      - HOW THE FUCK ARE YOU SO BAD LMAOOOOO!!!!!
       sprites:
       - {fileID: -962935516, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
@@ -1849,7 +1914,7 @@ MonoBehaviour:
     tiers:
     - minMistakes: 0
       dialogueLines:
-      - digger du hast doch BESCHISSEN DO N OPFER KANN DOCH GARNICHT GEWINNEN!!!!!
+      - YOU FUCKING CHEATER, NO WAY YOU WON THAT SHIT ASS CARDGAME!!!!
       sprites:
       - {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
@@ -1910,6 +1975,9 @@ MonoBehaviour:
   playerHandManager: {fileID: 1697254261}
   enemyHandManager: {fileID: 2138118804}
   enemyAI: {fileID: 244296353}
+  playerWins: 0
+  persistWinsInPlayerPrefs: 0
+  winCountPrefsKey: CardGame_PlayerWins
   restartDelayMistakeLoss: 3.5
   restartDelayEnemyClearLoss: 3.5
   cardGameBehavioursToDisableOnWin: []
@@ -3127,6 +3195,7 @@ MonoBehaviour:
   playerHandManager: {fileID: 1697254261}
   deckManager: {fileID: 81753889}
   currentState: 0
+  idleWarningSeconds: 12
 --- !u!1 &2138118802
 GameObject:
   m_ObjectHideFlags: 0

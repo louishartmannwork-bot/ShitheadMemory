@@ -29,6 +29,16 @@ public class GameManager : MonoBehaviour
     [SerializeField] private EnemyHandManager_3D enemyHandManager;
     [SerializeField] private EnemyAI_3D enemyAI;
 
+    [Header("Progression & Win Tracking")]
+    [SerializeField] private int playerWins = 0;
+    [Tooltip("Optional: Persist win count across scene loads/restarts using PlayerPrefs.")]
+    [SerializeField] private bool persistWinsInPlayerPrefs = false;
+    [SerializeField] private string winCountPrefsKey = "CardGame_PlayerWins";
+
+    public int PlayerWins => playerWins;
+
+    public event System.Action<int> OnPlayerWinCountChanged;
+
     [Header("Timing & Cutscene Hooks")]
     [Tooltip("Delay before restarting the card game after a mistake-loss reaction/cutscene")]
     [SerializeField] private float restartDelayMistakeLoss = 3.5f;
@@ -65,6 +75,11 @@ public class GameManager : MonoBehaviour
         if (playerHandManager == null) playerHandManager = HandManager_3D.Instance;
         if (enemyHandManager == null) enemyHandManager = FindAnyObjectByType<EnemyHandManager_3D>();
         if (enemyAI == null) enemyAI = EnemyAI_3D.Instance != null ? EnemyAI_3D.Instance : FindAnyObjectByType<EnemyAI_3D>();
+
+        if (persistWinsInPlayerPrefs)
+        {
+            playerWins = PlayerPrefs.GetInt(winCountPrefsKey, 0);
+        }
     }
 
     private void Start()
@@ -86,6 +101,7 @@ public class GameManager : MonoBehaviour
         }
         else
         {
+            ApplyRuleProgressionForWins(playerWins);
             Debug.Log("[GameManager] Entered CardGame phase.");
         }
     }
@@ -131,12 +147,23 @@ public class GameManager : MonoBehaviour
                 break;
 
             case MatchEndReason.PlayerWin:
-                Debug.Log("[GameManager] Match ended: PlayerWin");
+                playerWins++;
+                if (persistWinsInPlayerPrefs)
+                {
+                    PlayerPrefs.SetInt(winCountPrefsKey, playerWins);
+                    PlayerPrefs.Save();
+                }
+
+                Debug.Log($"[GameManager] Match ended: PlayerWin (Total Wins: {playerWins})");
+                OnPlayerWinCountChanged?.Invoke(playerWins);
+                ApplyRuleProgressionForWins(playerWins);
+
                 EnemyReactionManager_3D.Instance?.TriggerReaction(
                     EnemyReactionManager_3D.EnemyEventType.PlayerWins,
                     RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0
                 );
-                EnterRoomExplorationPhase();
+                // JUST FOR TESTING!
+                StartCoroutine(RestartCardGameRoutine(restartDelayEnemyClearLoss));
                 break;
         }
     }
@@ -201,5 +228,27 @@ public class GameManager : MonoBehaviour
     private void SetCardGameControlsEnabled(bool enabled)
     {
         SetCardGameControlsLocked(!enabled);
+    }
+
+    public void ApplyRuleProgressionForWins(int wins)
+    {
+        if (RuleManager_3D.Instance == null) return;
+
+        // Example progression milestones—adjust thresholds & rules to match your design:
+        // Win 1+: unlock 4 suit-lock rule
+        // Win 2+: unlock 10 face-card rule
+        RuleManager_3D.Instance.ApplyProgressionTier(wins);
+    }
+
+    public void ResetWinCount(bool clearPlayerPrefs = true)
+    {
+        playerWins = 0;
+        if (clearPlayerPrefs && persistWinsInPlayerPrefs)
+        {
+            PlayerPrefs.DeleteKey(winCountPrefsKey);
+            PlayerPrefs.Save();
+        }
+        OnPlayerWinCountChanged?.Invoke(playerWins);
+        Debug.Log("[GameManager] Player win count reset to 0.");
     }
 }
