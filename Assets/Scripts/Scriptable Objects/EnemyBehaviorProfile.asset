@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64d9a8895c91cf048a74e0aa35eae56f, type: 3}
+  m_Name: EnemyBehaviorProfile
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyBehaviorProfile_3D
+  eventReactions:
+  - eventType: 1
+    reactionSet: {fileID: 11400000, guid: 14a8cd8080f724d448cc1ef4ddcd3d56, type: 2}
+  - eventType: 2
+    reactionSet: {fileID: 11400000, guid: 3c859ac41d9afe24d86d6ddd4cf0247c, type: 2}
+  - eventType: 3
+    reactionSet: {fileID: 11400000, guid: 0fb9641fec7748e4b907d4fd80660b65, type: 2}
+  - eventType: 4
+    reactionSet: {fileID: 11400000, guid: c906f18b889c03540bc8a5e2553412e2, type: 2}
+  - eventType: 5
+    reactionSet: {fileID: 11400000, guid: 2c9eb2ec185a7da4f8b6a6724f49d511, type: 2}
+  - eventType: 6
+    reactionSet: {fileID: 11400000, guid: 14a8cd8080f724d448cc1ef4ddcd3d56, type: 2}
+  - eventType: 7
+    reactionSet: {fileID: 11400000, guid: 4b33203b89b2ee54daa652b3dc557f4f, type: 2}
+  - eventType: 8
+    reactionSet: {fileID: 11400000, guid: 6d50e535574f1464194d088afdcffae7, type: 2}
+  - eventType: 10
+    reactionSet: {fileID: 11400000, guid: 14a8cd8080f724d448cc1ef4ddcd3d56, type: 2}
+  cutsceneRules:
+  - matchEndReason: 1
+    minPlayerWins: 0
+    minMistakes: 0
+    cameraTargetOverride: {fileID: 0}
+    steps:
+    - dialogueLine: WHY THE FUCK CAN'T YOU JUST PLAY THE GAME???
+      portraitSprite: {fileID: 526823747, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.25
+      wiggleMagnitude: 10
+    - dialogueLine: honestly...
+      portraitSprite: {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.1
+      wiggleMagnitude: 5
+    - dialogueLine: you should know better!
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.25
+      wiggleMagnitude: 25
+    - dialogueLine: but what do I expect of someone like you?
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.3
+      wiggleMagnitude: 60
+  - matchEndReason: 2
+    minPlayerWins: 0
+    minMistakes: 0
+    cameraTargetOverride: {fileID: 0}
+    steps: []
+  - matchEndReason: 3
+    minPlayerWins: 0
+    minMistakes: 0
+    cameraTargetOverride: {fileID: 0}
+    steps: []

@@ -261,7 +261,7 @@ public class RuleManager_3D : MonoBehaviour
         }
         else
         {
-            HandleIllegalTableDrop(cardData, cardObj);
+            HandleIllegalTableDrop(cardData, cardObj, isRuleViolation: true);
         }
     }
 

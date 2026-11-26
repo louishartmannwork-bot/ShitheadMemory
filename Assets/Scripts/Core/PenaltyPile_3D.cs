@@ -1,5 +1,4 @@
 using ShitheadMemory;
-using System.Collections.Generic;
 using UnityEngine;
 
 public class PenaltyPile_3D : MonoBehaviour
@@ -10,7 +9,7 @@ public class PenaltyPile_3D : MonoBehaviour
     public void OnPenaltyPileClicked()
     {
         if (GameManager.Instance != null && !GameManager.Instance.IsInCardGamePhase) return;
-        TryInteractWithPenalty();
+        TryDrawFromPenalty();
     }
 
     private void OnMouseEnter()
@@ -35,7 +34,7 @@ public class PenaltyPile_3D : MonoBehaviour
         PlayerHandCursor_3D.Instance?.NotifyHoverExit();
     }
 
-    private void TryInteractWithPenalty()
+    private void TryDrawFromPenalty()
     {
         if (RuleManager_3D.Instance == null) return;
 
@@ -56,38 +55,14 @@ public class PenaltyPile_3D : MonoBehaviour
 
         HandManager_3D handManager = HandManager_3D.Instance != null ? HandManager_3D.Instance : Object.FindAnyObjectByType<HandManager_3D>();
         int handCount = handManager != null ? handManager.GetPlayerHandCardData().Count : 0;
-        List<Card> playerHand = handManager != null ? handManager.GetPlayerHandCardData() : new List<Card>();
 
-        if (handCount < 3)
+        if (handCount < 3 && isDeckEmpty && hasPenaltyCards)
         {
-            if (isDeckEmpty && hasPenaltyCards)
-            {
-                handManager?.TryDrawCardOrFromPenalty();
-                return;
-            }
-            else if (isDeckEmpty && !hasPenaltyCards)
-            {
-                List<Card> stuckLegalMoves = RuleManager_3D.Instance.GetLegalMoves(playerHand);
-                if (stuckLegalMoves.Count == 0)
-                {
-                    RuleManager_3D.Instance.TriggerPenaltyClickAction();
-                }
-                else
-                {
-                    OpponentDialogueManager_3D.Instance?.ShowComplaint("Du hast noch gültige Karten auf der Hand!");
-                }
-                return;
-            }
-            else if (!isDeckEmpty)
-            {
-                Debug.Log("Bitte ziehe vom Hauptstapel nach! (Hand hat weniger als 3 Karten)");
-                return;
-            }
+            handManager?.TryDrawCardOrFromPenalty();
         }
-
-        if (handCount >= 3)
+        else if (!isDeckEmpty)
         {
-            RuleManager_3D.Instance.TriggerPenaltyClickAction();
+            Debug.Log("Bitte ziehe vom Hauptstapel nach! (Hand hat weniger als 3 Karten)");
         }
     }
 }

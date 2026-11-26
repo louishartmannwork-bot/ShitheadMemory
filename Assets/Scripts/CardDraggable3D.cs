@@ -101,8 +101,17 @@ public class CardDraggable3D : MonoBehaviour
             {
                 int mistakes = RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0;
 
+                PenaltyButton_3D penaltyButton = hit.collider.GetComponentInParent<PenaltyButton_3D>();
                 PenaltyPile_3D penaltyPile = hit.collider.GetComponentInParent<PenaltyPile_3D>();
-                if (penaltyPile != null)
+                if (penaltyButton != null)
+                {
+                    if (TurnManager_3D.Instance != null && !TurnManager_3D.Instance.IsGameOver())
+                    {
+                        penaltyButton.OnPenaltyButtonClicked();
+                    }
+                    return;
+                }
+                else if (penaltyPile != null)
                 {
                     if (TurnManager_3D.Instance != null && !TurnManager_3D.Instance.IsGameOver())
                     {

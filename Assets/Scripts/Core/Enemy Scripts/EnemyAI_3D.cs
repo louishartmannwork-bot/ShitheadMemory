@@ -11,6 +11,7 @@ public class EnemyAI_3D : MonoBehaviour
     public PileManager_3D pileManager;
     public DeckManager_3D deckManager;
     public EnemyHandManager_3D enemyHandManager;
+    public PenaltyButton_3D enemyPenaltyButton;
 
     [Header("Mistake Tracking")]
     public int playerMistakes = 0;
@@ -387,6 +388,7 @@ public class EnemyAI_3D : MonoBehaviour
     private void ExecuteEnemyPenalty()
     {
         if (RuleManager_3D.Instance == null) return;
+        enemyPenaltyButton?.PlayButtonPress();
         RuleManager_3D.Instance.TriggerPenaltyClickAction();
     }
     public void PrepareForNewMatch()

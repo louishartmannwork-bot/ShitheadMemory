@@ -44,4 +44,17 @@ public class OpponentDialogueManager_3D : MonoBehaviour
         yield return new WaitForSeconds(seconds);
         if (dialogueBox != null) dialogueBox.SetActive(false);
     }
+
+    public void ClearDialogue()
+    {
+        if (dialogueText != null)
+        {
+            dialogueText.text = string.Empty;
+        }
+
+        if (dialogueBox != null)
+        {
+            dialogueBox.SetActive(false);
+        }
+    }
 }

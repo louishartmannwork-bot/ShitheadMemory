@@ -8,6 +8,7 @@ public class GameManager : MonoBehaviour
     public enum GamePhase
     {
         CardGame,
+        PostMatchCutscene,
         RoomExploration
     }
 
@@ -44,18 +45,25 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float restartDelayMistakeLoss = 3.5f;
     [Tooltip("Delay before restarting the card game after an enemy-clear loss reaction/cutscene")]
     [SerializeField] private float restartDelayEnemyClearLoss = 3.5f;
+    [Tooltip("Delay before restarting the card game after a player win (while testing match loops)")]
+    [SerializeField] private float restartDelayPlayerWin = 3.5f;
 
     [Header("Card Game Controls to Toggle on Win")]
     [SerializeField] private Behaviour[] cardGameBehavioursToDisableOnWin;
     [SerializeField] private GameObject[] cardGameObjectsToDisableOnWin;
 
+    [Tooltip("Buffer delay after the final card/action before end-of-game logic and cutscenes start")]
+    [SerializeField] private float matchEndBufferDelay = 0.75f;
+
     private bool isCardGameControlsLocked = false;
     public bool IsCardGameControlsLocked => isCardGameControlsLocked;
 
     private bool isResolvingMatchEnd = false;
+    private Coroutine pendingMatchEndRoutine;
 
     public GamePhase CurrentPhase => currentPhase;
     public bool IsInCardGamePhase => currentPhase == GamePhase.CardGame;
+    public bool IsInPostMatchCutscene => currentPhase == GamePhase.PostMatchCutscene;
     public bool IsInRoomExplorationPhase => currentPhase == GamePhase.RoomExploration;
 
     private void Awake()
@@ -87,12 +95,12 @@ public class GameManager : MonoBehaviour
         EnterCardGamePhase(isRestart: false);
     }
 
-    public void EnterCardGamePhase(bool isRestart = false)
+    public void EnterCardGamePhase(bool isRestart = false, bool unlockControls = true)
     {
         currentPhase = GamePhase.CardGame;
         isResolvingMatchEnd = false;
 
-        SetCardGameControlsEnabled(true);
+        SetCardGameControlsEnabled(unlockControls);
 
         if (isRestart)
         {
@@ -108,6 +116,9 @@ public class GameManager : MonoBehaviour
 
     public void EnterRoomExplorationPhase()
     {
+        CutsceneManager_3D.Instance?.StopActiveCutscene();
+        CutsceneManager_3D.Instance?.RestoreCameraPose();
+
         currentPhase = GamePhase.RoomExploration;
         SetCardGameControlsEnabled(false);
 
@@ -120,30 +131,49 @@ public class GameManager : MonoBehaviour
         if (isResolvingMatchEnd) return;
         isResolvingMatchEnd = true;
 
-        SetCardGameControlsLocked(true);
+        if (pendingMatchEndRoutine != null)
+        {
+            StopCoroutine(pendingMatchEndRoutine);
+        }
+        pendingMatchEndRoutine = StartCoroutine(HandleMatchEndDelayedRoutine(reason));
+    }
 
+    private IEnumerator HandleMatchEndDelayedRoutine(MatchEndReason reason)
+    {
+        if (matchEndBufferDelay > 0f)
+        {
+            yield return new WaitForSeconds(matchEndBufferDelay);
+        }
+
+        pendingMatchEndRoutine = null;
+
+        if (currentPhase == GamePhase.RoomExploration) yield break;
+
+        currentPhase = GamePhase.PostMatchCutscene;
+        SetCardGameControlsLocked(true);
         TurnManager_3D.Instance?.MarkMatchEnded();
+
+        int mistakes = RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0;
+        float restartDelay = restartDelayEnemyClearLoss;
 
         switch (reason)
         {
             case MatchEndReason.LossByMistakes:
                 Debug.Log("[GameManager] Match ended: LossByMistakes");
+                restartDelay = restartDelayMistakeLoss;
                 EnemyReactionManager_3D.Instance?.TriggerReaction(
                     EnemyReactionManager_3D.EnemyEventType.EnemyWins,
-                    RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0
+                    mistakes
                 );
-                // TODO: Trigger mistake-loss cutscene here if needed
-                StartCoroutine(RestartCardGameRoutine(restartDelayMistakeLoss));
                 break;
 
             case MatchEndReason.LossByEnemyClear:
                 Debug.Log("[GameManager] Match ended: LossByEnemyClear");
+                restartDelay = restartDelayEnemyClearLoss;
                 EnemyReactionManager_3D.Instance?.TriggerReaction(
                     EnemyReactionManager_3D.EnemyEventType.EnemyWins,
-                    RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0
+                    mistakes
                 );
-                // TODO: Trigger enemy-clear loss cutscene here if needed
-                StartCoroutine(RestartCardGameRoutine(restartDelayEnemyClearLoss));
                 break;
 
             case MatchEndReason.PlayerWin:
@@ -155,31 +185,81 @@ public class GameManager : MonoBehaviour
                 }
 
                 Debug.Log($"[GameManager] Match ended: PlayerWin (Total Wins: {playerWins})");
+                restartDelay = restartDelayPlayerWin;
                 OnPlayerWinCountChanged?.Invoke(playerWins);
                 ApplyRuleProgressionForWins(playerWins);
 
                 EnemyReactionManager_3D.Instance?.TriggerReaction(
                     EnemyReactionManager_3D.EnemyEventType.PlayerWins,
-                    RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0
+                    mistakes
                 );
-                // JUST FOR TESTING!
-                StartCoroutine(RestartCardGameRoutine(restartDelayEnemyClearLoss));
                 break;
+        }
+
+        if (CutsceneManager_3D.Instance != null)
+        {
+            CutsceneManager_3D.Instance.PlayPostMatchCutscene(reason, () =>
+            {
+                StartCoroutine(RestartCardGameRoutine(restartDelay));
+            });
+        }
+        else
+        {
+            StartCoroutine(RestartCardGameRoutine(restartDelay));
         }
     }
 
     private IEnumerator RestartCardGameRoutine(float delay)
     {
-        yield return new WaitForSeconds(delay);
+        if (delay > 0f)
+        {
+            yield return new WaitForSeconds(delay);
+        }
 
-        if (currentPhase != GamePhase.CardGame) yield break;
+        if (currentPhase == GamePhase.RoomExploration) yield break;
 
-        // TODO: Play pre-reset cutscene here when adding cutscenes
-        EnterCardGamePhase(isRestart: true);
+        if (CutsceneManager_3D.Instance != null)
+        {
+            yield return StartCoroutine(CutsceneManager_3D.Instance.FadeOutRoutine());
+
+            if (currentPhase == GamePhase.RoomExploration)
+            {
+                CutsceneManager_3D.Instance.SetFadeAlpha(0f);
+                yield break;
+            }
+
+            if (CutsceneManager_3D.Instance.FadeHoldDuration > 0f)
+            {
+                yield return new WaitForSeconds(CutsceneManager_3D.Instance.FadeHoldDuration);
+            }
+        }
+
+        if (currentPhase == GamePhase.RoomExploration)
+        {
+            CutsceneManager_3D.Instance?.SetFadeAlpha(0f);
+            yield break;
+        }
+
+        CutsceneManager_3D.Instance?.RestoreCameraPose();
+        //EnemyReactionManager_3D.Instance?.PrepareForNewMatch();
+        EnterCardGamePhase(isRestart: true, unlockControls: false);
+
+        if (CutsceneManager_3D.Instance != null)
+        {
+            SetCardGameControlsEnabled(true);
+            yield return StartCoroutine(CutsceneManager_3D.Instance.FadeInRoutine());
+        }
+        else
+        {
+            SetCardGameControlsEnabled(true);
+        }
     }
 
     public void ResetCardGameBoard()
     {
+        CutsceneManager_3D.Instance?.RestoreCameraPose();
+        OpponentDialogueManager_3D.Instance?.ClearDialogue();
+
         playerHandManager?.ClearPlayerHandVisuals();
         enemyHandManager?.ClearAllVisuals();
         pileManager?.ClearPile();

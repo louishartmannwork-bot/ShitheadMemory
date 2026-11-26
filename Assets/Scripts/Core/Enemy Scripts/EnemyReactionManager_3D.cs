@@ -1,6 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using System.Collections;
+using static UnityEditor.Rendering.MaterialUpgrader;
 
 public class EnemyReactionManager_3D : MonoBehaviour
 {
@@ -10,6 +11,7 @@ public class EnemyReactionManager_3D : MonoBehaviour
     {
         CardPlayed,
         IllegalMove,
+        IllegalCardOnTable,
         RandomTableAction,
         TakingTooLongToDraw,
         TakingTooLongToPlay,
@@ -41,16 +43,21 @@ public class EnemyReactionManager_3D : MonoBehaviour
         [Tooltip("Max rotation angle in degrees for this specific reaction")]
         public float wiggleMagnitude = 6f;
     }
+
     [System.Serializable]
     public class EventReactionConfig
     {
         public List<ReactionTier> tiers = new List<ReactionTier>();
     }
 
-    [Header("Event Reaction Categories")]
+    [Header("Behavior Profile (Wins + Mistakes)")]
+    [SerializeField] private EnemyBehaviorProfile_3D behaviorProfile;
+
+    [Header("Fallback Event Reaction Categories")]
     public EventReactionConfig cardPlayed;
     public EventReactionConfig illegalMove;
     public EventReactionConfig randomTableAction;
+    public EventReactionConfig IllegalCardOnTable;
     public EventReactionConfig takingTooLongToDraw;
     public EventReactionConfig takingTooLongToPlay;
     public EventReactionConfig enemyTakesPenalty;
@@ -82,11 +89,34 @@ public class EnemyReactionManager_3D : MonoBehaviour
         else Destroy(gameObject);
     }
 
+    public void PrepareForNewMatch()
+    {
+        hasPlayedEndgameReaction = false;
+        if (resetSpriteRoutine != null)
+        {
+            StopCoroutine(resetSpriteRoutine);
+            resetSpriteRoutine = null;
+        }
+        if (wiggleRoutine != null)
+        {
+            StopCoroutine(wiggleRoutine);
+            wiggleRoutine = null;
+        }
+
+        Transform target = GetTargetTransform();
+        if (target != null) target.localRotation = Quaternion.identity;
+
+        if (idleSprite != null)
+        {
+            if (enemySpriteRenderer != null) enemySpriteRenderer.sprite = idleSprite;
+            if (enemyUIImage != null) enemyUIImage.sprite = idleSprite;
+        }
+    }
+
     public void TriggerReaction(EnemyEventType eventType, int currentMistakes = 0)
     {
         bool isWinLossEvent = (eventType == EnemyEventType.EnemyWins || eventType == EnemyEventType.PlayerWins);
 
-        // If the game is over and a regular action happens AFTER the win/loss event has occurred:
         if (TurnManager_3D.Instance != null && TurnManager_3D.Instance.IsGameOver() && hasPlayedEndgameReaction && !isWinLossEvent)
         {
             OpponentDialogueManager_3D.Instance?.ShowComplaint("Es gibt nichts mehr zu tun.", false);
@@ -96,6 +126,17 @@ public class EnemyReactionManager_3D : MonoBehaviour
         if (isWinLossEvent)
         {
             hasPlayedEndgameReaction = true;
+        }
+
+        int playerWins = GameManager.Instance != null ? GameManager.Instance.PlayerWins : 0;
+        EnemyReactionSet_3D.ReactionPayload profilePayload = behaviorProfile != null
+    ? behaviorProfile.ResolveReaction(eventType, playerWins, currentMistakes)
+    : null;
+
+        if (profilePayload != null)
+        {
+            ApplyPayload(profilePayload, isWinLossEvent);
+            return;
         }
 
         EventReactionConfig configGroup = GetConfigGroup(eventType);
@@ -115,54 +156,76 @@ public class EnemyReactionManager_3D : MonoBehaviour
 
         if (selectedTier == null) return;
 
-        ExecuteDialogue(selectedTier, isWinLossEvent);
-        ExecuteSpriteChange(selectedTier);
-        ExecuteSoundEffect(selectedTier);
-        ExecuteWiggle(selectedTier);
+        ExecuteDialogue(selectedTier.dialogueLines, isWinLossEvent);
+        ApplyVisualAndAudio(selectedTier.sprites, selectedTier.soundEffects, selectedTier.wiggleDuration, selectedTier.wiggleMagnitude);
     }
 
-    private void ExecuteDialogue(ReactionTier tier, bool isWinLossEvent)
+    public void ApplyPayload(EnemyReactionSet_3D.ReactionPayload payload, bool stickyDialogue)
     {
-        if (tier.dialogueLines == null || tier.dialogueLines.Count == 0) return;
-        string randomLine = tier.dialogueLines[Random.Range(0, tier.dialogueLines.Count)];
-
-        // Pass the win/loss flag through so the dialogue manager knows not to overwrite it
-        OpponentDialogueManager_3D.Instance?.ShowComplaint(randomLine, isWinLossEvent);
+        if (payload == null) return;
+        ExecuteDialogue(payload.dialogueLines, stickyDialogue);
+        ApplyVisualAndAudio(payload.sprites, payload.soundEffects, payload.wiggleDuration, payload.wiggleMagnitude);
     }
 
-    private void ExecuteSpriteChange(ReactionTier tier)
+    public void ApplyCutsceneBeat(string dialogueLine, Sprite sprite, AudioClip sfx, float wiggleDuration, float wiggleMagnitude)
     {
-        if (tier.sprites == null || tier.sprites.Count == 0) return;
-        Sprite randomSprite = tier.sprites[Random.Range(0, tier.sprites.Count)];
-
-        if (randomSprite != null)
+        if (!string.IsNullOrWhiteSpace(dialogueLine))
         {
-            if (enemySpriteRenderer != null) enemySpriteRenderer.sprite = randomSprite;
-            if (enemyUIImage != null) enemyUIImage.sprite = randomSprite;
-
-            if (resetSpriteRoutine != null) StopCoroutine(resetSpriteRoutine);
-            resetSpriteRoutine = StartCoroutine(ResetToIdleAfterDelay(resetDelay));
+            OpponentDialogueManager_3D.Instance?.ShowComplaint(dialogueLine, true);
         }
-    }
 
-    private void ExecuteSoundEffect(ReactionTier tier)
-    {
-        if (enemyAudioSource == null || tier.soundEffects == null || tier.soundEffects.Count == 0) return;
-        AudioClip randomClip = tier.soundEffects[Random.Range(0, tier.soundEffects.Count)];
-        if (randomClip != null)
+        List<Sprite> spriteList = null;
+        if (sprite != null)
         {
-            enemyAudioSource.PlayOneShot(randomClip);
+            spriteList = new List<Sprite> { sprite };
         }
+
+        List<AudioClip> clipList = null;
+        if (sfx != null)
+        {
+            clipList = new List<AudioClip> { sfx };
+        }
+
+        ApplyVisualAndAudio(spriteList, clipList, wiggleDuration, wiggleMagnitude);
     }
 
-    private void ExecuteWiggle(ReactionTier tier)
+    private void ApplyVisualAndAudio(List<Sprite> sprites, List<AudioClip> soundEffects, float wiggleDuration, float wiggleMagnitude)
     {
+        if (sprites != null && sprites.Count > 0)
+        {
+            Sprite randomSprite = sprites[Random.Range(0, sprites.Count)];
+            if (randomSprite != null)
+            {
+                if (enemySpriteRenderer != null) enemySpriteRenderer.sprite = randomSprite;
+                if (enemyUIImage != null) enemyUIImage.sprite = randomSprite;
+
+                if (resetSpriteRoutine != null) StopCoroutine(resetSpriteRoutine);
+                resetSpriteRoutine = StartCoroutine(ResetToIdleAfterDelay(resetDelay));
+            }
+        }
+
+        if (enemyAudioSource != null && soundEffects != null && soundEffects.Count > 0)
+        {
+            AudioClip randomClip = soundEffects[Random.Range(0, soundEffects.Count)];
+            if (randomClip != null)
+            {
+                enemyAudioSource.PlayOneShot(randomClip);
+            }
+        }
+
         Transform targetTransform = GetTargetTransform();
-        if (targetTransform != null)
+        if (targetTransform != null && wiggleDuration > 0f && wiggleMagnitude > 0f)
         {
             if (wiggleRoutine != null) StopCoroutine(wiggleRoutine);
-            wiggleRoutine = StartCoroutine(WiggleRoutine(targetTransform, tier.wiggleDuration, tier.wiggleMagnitude));
+            wiggleRoutine = StartCoroutine(WiggleRoutine(targetTransform, wiggleDuration, wiggleMagnitude));
         }
+    }
+
+    private void ExecuteDialogue(List<string> lines, bool isWinLossEvent)
+    {
+        if (lines == null || lines.Count == 0) return;
+        string randomLine = lines[Random.Range(0, lines.Count)];
+        OpponentDialogueManager_3D.Instance?.ShowComplaint(randomLine, isWinLossEvent);
     }
 
     private Transform GetTargetTransform()
@@ -198,6 +261,7 @@ public class EnemyReactionManager_3D : MonoBehaviour
             case EnemyEventType.CardPlayed: return cardPlayed;
             case EnemyEventType.IllegalMove: return illegalMove;
             case EnemyEventType.RandomTableAction: return randomTableAction;
+            case EnemyEventType.IllegalCardOnTable: return IllegalCardOnTable;
             case EnemyEventType.TakingTooLongToDraw: return takingTooLongToDraw;
             case EnemyEventType.TakingTooLongToPlay: return takingTooLongToPlay;
             case EnemyEventType.EnemyTakesPenalty: return enemyTakesPenalty;
