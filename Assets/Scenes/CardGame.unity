@@ -1511,9 +1511,9 @@ Transform:
   m_GameObject: {fileID: 559342561}
   serializedVersion: 2
   m_LocalRotation: {x: -0.14738524, y: 0.6915762, z: -0.6915762, w: -0.14738524}
-  m_LocalPosition: {x: -0.39, y: 0.11, z: 0.15}
-  m_LocalScale: {x: 2.7473903, y: 2.7473903, z: 2.7473903}
-  m_ConstrainProportionsScale: 1
+  m_LocalPosition: {x: -0.39, y: 0.15, z: 0.15}
+  m_LocalScale: {x: 2.7473903, y: 2.7473903, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 303285444}
   m_LocalEulerAnglesHint: {x: 90, y: 0, z: -204.061}

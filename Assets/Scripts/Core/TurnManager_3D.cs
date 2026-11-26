@@ -101,7 +101,11 @@ public class TurnManager_3D : MonoBehaviour
         if (currentState == GameState.GameOver) return false;
         if (illegalCardsOnTableCount > 0)
         {
-            OpponentDialogueManager_3D.Instance?.ShowComplaint("Nimm erst deine falsch gelegte Karte vom Tisch auf!");
+            int mistakes = RuleManager_3D.Instance != null ? RuleManager_3D.Instance.playerMistakes : 0;
+            EnemyReactionManager_3D.Instance?.TriggerReaction(
+                EnemyReactionManager_3D.EnemyEventType.IllegalCardOnTable,
+                mistakes
+            );
             return false;
         }
         return currentState == GameState.WaitingForPlayerDraw;
