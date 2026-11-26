@@ -24,13 +24,13 @@ MonoBehaviour:
   - eventType: 5
     reactionSet: {fileID: 11400000, guid: 2c9eb2ec185a7da4f8b6a6724f49d511, type: 2}
   - eventType: 6
-    reactionSet: {fileID: 11400000, guid: 14a8cd8080f724d448cc1ef4ddcd3d56, type: 2}
+    reactionSet: {fileID: 11400000, guid: f2ef023eebbe90a42a2e5f653093a480, type: 2}
   - eventType: 7
     reactionSet: {fileID: 11400000, guid: 4b33203b89b2ee54daa652b3dc557f4f, type: 2}
   - eventType: 8
     reactionSet: {fileID: 11400000, guid: 6d50e535574f1464194d088afdcffae7, type: 2}
   - eventType: 10
-    reactionSet: {fileID: 11400000, guid: 14a8cd8080f724d448cc1ef4ddcd3d56, type: 2}
+    reactionSet: {fileID: 11400000, guid: 76fc0e10de9f4494f9f120c9b2bc6056, type: 2}
   cutsceneRules:
   - matchEndReason: 1
     minPlayerWins: 0
@@ -61,9 +61,84 @@ MonoBehaviour:
     minPlayerWins: 0
     minMistakes: 0
     cameraTargetOverride: {fileID: 0}
-    steps: []
+    steps:
+    - dialogueLine: God you are bad at cards!
+      portraitSprite: {fileID: -962935516, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.5
+      wiggleMagnitude: 20
+    - dialogueLine: like honestly, why do you even try?
+      portraitSprite: {fileID: 8153697077203488900, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.5
+      wiggleMagnitude: 35
+    - dialogueLine: and you really tried this time right?
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.3
+      wiggleMagnitude: 20
+    - dialogueLine: ever thought about how you might just not be good enough?
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.7
+      wiggleMagnitude: 50
   - matchEndReason: 3
     minPlayerWins: 0
     minMistakes: 0
     cameraTargetOverride: {fileID: 0}
-    steps: []
+    steps:
+    - dialogueLine: how...
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.7
+      wiggleMagnitude: 35
+    - dialogueLine: YOU CHEATER!!
+      portraitSprite: {fileID: 526823747, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 1.5
+      wiggleMagnitude: 80
+    - dialogueLine: can't win without cheating lol
+      portraitSprite: {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.4
+      wiggleMagnitude: 30
+    - dialogueLine: Doesn't matter... Anyone could win with baby rules!
+      portraitSprite: {fileID: 8153697077203488900, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.3
+      wiggleMagnitude: 15
+    - dialogueLine: How about we play the real game now?
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.8
+      wiggleMagnitude: 60
+  - matchEndReason: 3
+    minPlayerWins: 2
+    minMistakes: 0
+    cameraTargetOverride: {fileID: 0}
+    steps:
+    - dialogueLine: you gotta be kidding me
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.7
+      wiggleMagnitude: 35
+    - dialogueLine: YOU CAN'T DO THIS!
+      portraitSprite: {fileID: 526823747, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 1.5
+      wiggleMagnitude: 80
+    - dialogueLine: I mean it means nothing...
+      portraitSprite: {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.4
+      wiggleMagnitude: 30
+    - dialogueLine: Winning... Losing...
+      portraitSprite: {fileID: 8153697077203488900, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.3
+      wiggleMagnitude: 15
+    - dialogueLine: It's not like you can leave :)
+      portraitSprite: {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffect: {fileID: 0}
+      wiggleDuration: 0.8
+      wiggleMagnitude: 30

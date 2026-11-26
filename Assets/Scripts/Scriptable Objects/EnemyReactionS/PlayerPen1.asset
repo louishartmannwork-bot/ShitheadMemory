@@ -19,7 +19,7 @@ MonoBehaviour:
       dialogueLines:
       - LMAO you stupid schmuck could've played that shit!
       sprites:
-      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      - {fileID: -962935516, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
       soundEffects: []
       wiggleDuration: 0.2
       wiggleMagnitude: 15
