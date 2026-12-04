@@ -226,7 +226,7 @@ public class CardManager : MonoBehaviour
                          && oldLoc != CardLocation.PlayerHand
                          && oldLoc != CardLocation.EnemyHand;
 
-        if (!enteringHand) return;
+        if (!enteringHand || !record.isFaceDown) return;
 
         CardAnimator animator = record.viewObject.GetComponent<CardAnimator>();
         if (animator != null)

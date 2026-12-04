@@ -16,10 +16,15 @@ public class PlayerHandZone : MonoBehaviour
     [Tooltip("How fast cards lerp into their hand slots.")]
     [SerializeField] private float arrangeSpeed = 12f;
 
+    [Header("Turn Draw Completion")]
+    [SerializeField] private int targetHandSize = 3;
+
     private readonly HashSet<DraggableCard> _overlappingCards = new HashSet<DraggableCard>();
     private readonly List<DraggableCard> _handCards = new List<DraggableCard>();
 
+    private TurnManager _subscribedTurns;
     private Vector3 _defaultCardScale = Vector3.one;
+    private string _hoveredCardId;
 
     private void Awake()
     {
@@ -34,6 +39,18 @@ public class PlayerHandZone : MonoBehaviour
         col.isTrigger = true;
     }
 
+    private void OnEnable()
+    {
+        if (CardManager.Instance != null)
+        {
+            CardManager.Instance.OnCardMoved -= HandleCardMoved;
+            CardManager.Instance.OnCardMoved += HandleCardMoved;
+        }
+
+        EnsureTurnSubscription();
+        CheckDrawPhaseCompletion();
+    }
+
     private void Start()
     {
         if (CardManager.Instance != null)
@@ -41,14 +58,9 @@ public class PlayerHandZone : MonoBehaviour
             CardManager.Instance.OnCardMoved -= HandleCardMoved;
             CardManager.Instance.OnCardMoved += HandleCardMoved;
         }
-    }
 
-    private void OnEnable()
-    {
-        if (CardManager.Instance != null)
-        {
-            CardManager.Instance.OnCardMoved += HandleCardMoved;
-        }
+        EnsureTurnSubscription();
+        CheckDrawPhaseCompletion();
     }
 
     private void OnDisable()
@@ -56,6 +68,51 @@ public class PlayerHandZone : MonoBehaviour
         if (CardManager.Instance != null)
         {
             CardManager.Instance.OnCardMoved -= HandleCardMoved;
+        }
+
+        UnsubscribeFromTurns();
+    }
+
+    private void Update()
+    {
+        if (_subscribedTurns != TurnManager.Instance)
+        {
+            EnsureTurnSubscription();
+        }
+
+        ArrangeHandCards();
+    }
+
+    private void EnsureTurnSubscription()
+    {
+        if (_subscribedTurns == TurnManager.Instance && _subscribedTurns != null)
+        {
+            return;
+        }
+
+        UnsubscribeFromTurns();
+
+        if (TurnManager.Instance != null)
+        {
+            _subscribedTurns = TurnManager.Instance;
+            _subscribedTurns.OnTurnPhaseChanged += HandleTurnPhaseChanged;
+        }
+    }
+
+    private void UnsubscribeFromTurns()
+    {
+        if (_subscribedTurns != null)
+        {
+            _subscribedTurns.OnTurnPhaseChanged -= HandleTurnPhaseChanged;
+            _subscribedTurns = null;
+        }
+    }
+
+    private void HandleTurnPhaseChanged(TurnPhase phase)
+    {
+        if (phase == TurnPhase.WaitingForPlayerDraw)
+        {
+            CheckDrawPhaseCompletion();
         }
     }
 
@@ -74,14 +131,9 @@ public class PlayerHandZone : MonoBehaviour
         {
             AddCardToHand(draggable);
         }
-    }
 
-    private void Update()
-    {
-        ArrangeHandCards();
+        CheckDrawPhaseCompletion();
     }
-
-    private string _hoveredCardId;
 
     public void SetHoveredCard(string cardId)
     {
@@ -225,8 +277,23 @@ public class PlayerHandZone : MonoBehaviour
             _overlappingCards.Remove(card);
         }
     }
+
     public void SetDefaultCardScale(Vector3 scale)
     {
         _defaultCardScale = scale;
+    }
+
+    private void CheckDrawPhaseCompletion()
+    {
+        if (TurnManager.Instance == null || CardManager.Instance == null) return;
+        if (!TurnManager.Instance.IsWaitingForPlayerDraw) return;
+
+        int handCount = CardManager.Instance.GetCountInLocation(CardLocation.PlayerHand);
+        bool deckEmpty = !CardManager.Instance.HasDeckCards();
+
+        if (handCount >= targetHandSize || deckEmpty)
+        {
+            TurnManager.Instance.CompletePlayerDraw();
+        }
     }
 }

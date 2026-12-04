@@ -18,7 +18,8 @@ public class TurnManager : MonoBehaviour
     public event Action<TurnPhase, CardManager.CardRecord> OnValidPlayCompleted;
 
     [Header("Turn Settings")]
-    [SerializeField] private TurnPhase startingPhase = TurnPhase.PlayerTurn;
+    [SerializeField] private TurnPhase startingPhase = TurnPhase.WaitingForPlayerDraw;
+    [SerializeField] private bool dealEnemyHandOnStart = true;
 
     [Tooltip("Transition into WaitingForPlayerDraw / WaitingForEnemyDraw automatically when RuleManager reports a valid play.")]
     [SerializeField] private bool enterDrawPhaseOnValidPlay = true;
@@ -109,28 +110,29 @@ public class TurnManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Call when the player finishes drawing up to hand limit.
-    /// </summary>
     public void CompletePlayerDraw()
     {
         if (CurrentPhase != TurnPhase.WaitingForPlayerDraw) return;
         SetPhase(TurnPhase.EnemyTurn, incrementTurnCount: false);
     }
 
-    /// <summary>
-    /// Call when the enemy finishes drawing up to hand limit.
-    /// </summary>
     public void CompleteEnemyDraw()
     {
         if (CurrentPhase != TurnPhase.WaitingForEnemyDraw) return;
-        SetPhase(TurnPhase.EnemyTurn, incrementTurnCount: false);
         SetPhase(TurnPhase.PlayerTurn, incrementTurnCount: true);
     }
 
-    /// <summary>
-    /// Fallback/manual step through the 4-phase cycle.
-    /// </summary>
+    public void PassEnemyTurnToPlayer()
+    {
+        if (CurrentPhase != TurnPhase.EnemyTurn) return;
+        SetPhase(TurnPhase.PlayerTurn, incrementTurnCount: true);
+    }
+
+    public void BeginPlayerDrawPhaseAfterOpening()
+    {
+        SetPhase(TurnPhase.WaitingForPlayerDraw, incrementTurnCount: false);
+    }
+
     public void AdvancePhase()
     {
         switch (CurrentPhase)

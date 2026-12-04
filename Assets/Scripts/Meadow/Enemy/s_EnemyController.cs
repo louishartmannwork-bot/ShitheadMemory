@@ -11,6 +11,9 @@ public class s_EnemyController : MonoBehaviour
     [SerializeField] private CardLocation enemyHandLocation = CardLocation.EnemyHand;
     [SerializeField] private int targetHandSize = 3;
 
+    [Header("Opening Deal")]
+    [SerializeField] private bool drawOpeningHandOnStart = true;
+
     [Header("Timing")]
     [SerializeField] private float drawStepDelay = 0.2f;
     [SerializeField] private float thinkDelay = 0.75f;
@@ -41,6 +44,15 @@ public class s_EnemyController : MonoBehaviour
     private void Start()
     {
         EnsureTurnSubscription();
+
+        if (drawOpeningHandOnStart)
+        {
+            if (_turnRoutine != null)
+            {
+                StopCoroutine(_turnRoutine);
+            }
+            _turnRoutine = StartCoroutine(ExecuteOpeningDraw());
+        }
     }
 
     private void Update()
@@ -85,6 +97,24 @@ public class s_EnemyController : MonoBehaviour
             _subscribedTurns.OnTurnPhaseChanged -= HandleTurnPhaseChanged;
             _subscribedTurns = null;
         }
+    }
+
+    private IEnumerator ExecuteOpeningDraw()
+    {
+        // Wait one frame so CardManager / TurnManager / deck setup have initialized
+        yield return null;
+
+        if (CardManager.Instance != null)
+        {
+            yield return StartCoroutine(DrawUpToHandLimit());
+        }
+
+        if (TurnManager.Instance != null)
+        {
+            TurnManager.Instance.BeginPlayerDrawPhaseAfterOpening();
+        }
+
+        _turnRoutine = null;
     }
 
     private void HandleTurnPhaseChanged(TurnPhase phase)
@@ -132,8 +162,8 @@ public class s_EnemyController : MonoBehaviour
         }
         else
         {
-            Debug.Log("[EnemyController] No valid moves available — advancing phase.");
-            TurnManager.Instance.AdvancePhase();
+            Debug.Log("Enemy can't play");
+            TurnManager.Instance.PassEnemyTurnToPlayer();
         }
 
         _turnRoutine = null;
@@ -147,7 +177,11 @@ public class s_EnemyController : MonoBehaviour
             yield break;
         }
 
-        yield return StartCoroutine(DrawUpToHandLimit());
+        int currentCount = CardManager.Instance.GetCountInLocation(enemyHandLocation);
+        if (currentCount < targetHandSize)
+        {
+            yield return StartCoroutine(DrawUpToHandLimit());
+        }
 
         if (TurnManager.Instance.IsWaitingForEnemyDraw)
         {
