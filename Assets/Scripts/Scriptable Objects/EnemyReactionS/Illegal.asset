@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 490ce46516f7a9d40a8801791eb882f3, type: 3}
+  m_Name: Illegal
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyReactionSet_3D
+  tiers:
+  - minPlayerWins: 0
+    minMistakes: 0
+    payload:
+      dialogueLines:
+      - You know you can't do this!
+      sprites:
+      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0.2
+      wiggleMagnitude: 15
+  - minPlayerWins: 0
+    minMistakes: 1
+    payload:
+      dialogueLines:
+      - Honestly you should know better!
+      sprites:
+      - {fileID: 1124510708, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0.3
+      wiggleMagnitude: 20
+  - minPlayerWins: 0
+    minMistakes: 2
+    payload:
+      dialogueLines:
+      - I'm starting to get pissed off!
+      sprites:
+      - {fileID: 526823747, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0.4
+      wiggleMagnitude: 40
+  - minPlayerWins: 0
+    minMistakes: 3
+    payload:
+      dialogueLines:
+      - Honestly I'm going to fucking kill you if you keep testing me!
+      sprites:
+      - {fileID: -1582296334, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0.5
+      wiggleMagnitude: 50
+  - minPlayerWins: 0
+    minMistakes: 4
+    payload:
+      dialogueLines:
+      - last warning...
+      sprites:
+      - {fileID: 8153697077203488900, guid: 328bbb4733a7a0041a6f5a5e46786edb, type: 3}
+      soundEffects: []
+      wiggleDuration: 0.3
+      wiggleMagnitude: 20
